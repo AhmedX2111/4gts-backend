@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mnp-postgres
+    environment:
+      POSTGRES_DB: mnp_db
+      POSTGRES_USER: mnp_user
+      POSTGRES_PASSWORD: mnp_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mnp_user -d mnp_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: mnp-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/mnp_db
+      SPRING_DATASOURCE_USERNAME: mnp_user
+      SPRING_DATASOURCE_PASSWORD: mnp_password
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+
+volumes:
+  postgres_data:
